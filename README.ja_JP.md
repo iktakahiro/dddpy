@@ -356,7 +356,9 @@ def get_session() -> Iterator[Session]:
         session.close()
 
 
-def get_todo_repository(session: Session = Depends(get_session)) -> TodoRepository:
+def get_todo_repository(
+    session: Session = Depends(get_session, scope='function'),
+) -> TodoRepository:
     """現在のセッションに紐づくリポジトリインスタンスを提供します。"""
     return new_todo_repository(session)
 
@@ -370,7 +372,7 @@ def get_create_todo_usecase(
 
 このアプローチの主な利点：
 
-* **ライフサイクル管理**: データベースセッションが自動的に管理される（commit/rollback/close）
+* **ライフサイクル管理**: 関数スコープを使い、FastAPI がレスポンスを送信する前にトランザクションをコミットまたはロールバックするため、コミットに失敗した書き込みを成功として返さない。
 * **テスタビリティ**: 依存関係をテストで簡単にモック化または置き換えることができる
 * **疎結合**: プレゼンテーション層は実装ではなくユースケースインターフェースにのみ依存する
 * **単一責任**: 各依存性プロバイダーは明確な単一の目的を持つ

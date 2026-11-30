@@ -46,7 +46,9 @@ def get_session() -> Iterator[Session]:
         session.close()
 
 
-def get_todo_repository(session: Session = Depends(get_session)) -> TodoRepository:
+def get_todo_repository(
+    session: Session = Depends(get_session, scope='function'),
+) -> TodoRepository:
     """Provide a repository instance bound to the current session.
 
     Args:
