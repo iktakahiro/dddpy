@@ -356,7 +356,9 @@ def get_session() -> Iterator[Session]:
         session.close()
 
 
-def get_todo_repository(session: Session = Depends(get_session)) -> TodoRepository:
+def get_todo_repository(
+    session: Session = Depends(get_session, scope='function'),
+) -> TodoRepository:
     """Provide a repository instance bound to the current session."""
     return new_todo_repository(session)
 
@@ -370,7 +372,7 @@ def get_create_todo_usecase(
 
 Key benefits of this approach:
 
-* **Lifecycle Management**: Database sessions are automatically managed (commit/rollback/close)
+* **Lifecycle Management**: Function scope commits or rolls back the transaction before FastAPI sends the response, so a failed commit cannot be reported as a successful write.
 * **Testability**: Dependencies can be easily mocked or replaced in tests
 * **Loose Coupling**: Presentation layer depends only on use case interfaces, not implementations
 * **Single Responsibility**: Each dependency provider has one clear purpose
