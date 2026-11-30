@@ -1,6 +1,7 @@
 """Test cases for the Todo entity."""
 
 from datetime import UTC, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import pytest
 
@@ -299,6 +300,20 @@ def test_is_overdue_keeps_instant_of_aware_inputs():
     assert todo.is_overdue(deadline, datetime(2025, 1, 1, 0, 0, 1, tzinfo=UTC))
     assert not todo.is_overdue(deadline, datetime(2024, 12, 31, 23, 59, tzinfo=UTC))
     assert todo.is_overdue(datetime.now(UTC) - timedelta(days=1))
+
+
+def test_is_overdue_compares_instants_across_the_repeated_hour():
+    """Compare instants even when the clock turns back in the same zone."""
+    try:
+        zone = ZoneInfo('America/New_York')
+    except ZoneInfoNotFoundError:
+        pytest.skip('America/New_York timezone data is unavailable')
+    first = datetime(2025, 11, 2, 1, 45, tzinfo=zone, fold=0)
+    second = datetime(2025, 11, 2, 1, 15, tzinfo=zone, fold=1)
+    todo = Todo.create(TodoTitle('Test Todo'))
+
+    assert todo.is_overdue(first, second)
+    assert not todo.is_overdue(second, first)
 
 
 def test_naive_timestamps_are_normalized_to_aware_utc():
