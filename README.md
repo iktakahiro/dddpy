@@ -211,12 +211,12 @@ All interfaces (ports) in this project, both repositories and use cases, are def
 | Aspect | `ABC` + `@abstractmethod` | `typing.Protocol` |
 | --- | --- | --- |
 | Typing model | Nominal (inheritance required) | Structural (matching shape is enough) |
-| When violations are detected | At runtime (`TypeError` on instantiation) | Statically (type checker, e.g. Pyrefly) |
+| When violations are detected | At runtime (`TypeError` on instantiation) | Statically (type checker, e.g. ty) |
 | Adapter dependency | Must import and inherit the ABC | Optional (can inherit explicitly) |
 | Test fakes | Must inherit | Any object with the right shape works |
 | Shared implementation | Possible (e.g. template method) | Not a good fit |
 
-Since Pyrefly runs in CI, a `Protocol` enforces the contract at least as strictly as an `ABC`. Reach for `ABC` only when you need runtime enforcement or shared implementation.
+Since ty runs in CI, a `Protocol` enforces the contract at least as strictly as an `ABC`. Reach for `ABC` only when you need runtime enforcement or shared implementation.
 
 The one weakness of a purely structural `Protocol` is that a drifting adapter is only reported where it is used as the port type (e.g. in the DI wiring). To keep the relationship explicit, implementations in this project **import the protocol and inherit it explicitly**, and mark implemented methods with `typing.override` ([PEP 698](https://peps.python.org/pep-0698/)):
 
@@ -558,13 +558,13 @@ curl --location --request DELETE 'localhost:8000/todos/550e8400-e29b-41d4-a716-4
 make test
 ```
 
-This command runs both type checking with Pyrefly and unit tests with pytest.
+This command runs both type checking with ty and unit tests with pytest.
 
 ### Code Quality
 
 This project uses several tools to maintain code quality:
 
-* [Pyrefly](https://pyrefly.org/) for static type checking
+* [ty](https://docs.astral.sh/ty/) for static type checking
 * [ruff](https://github.com/astral-sh/ruff) for linting & formatting
 * [pytest](https://docs.pytest.org/) for testing
 

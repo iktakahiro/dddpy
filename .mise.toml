@@ -18,7 +18,7 @@ run = ".venv/bin/ruff check ."
 
 [tasks.test]
 depends = ["install"]
-run = ".venv/bin/pyrefly check --summarize-errors && .venv/bin/python -m pytest -vv"
+run = ".venv/bin/ty check && .venv/bin/python -m pytest -vv"
 
 [tasks.format]
 depends = ["install"]
