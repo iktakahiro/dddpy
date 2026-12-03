@@ -211,12 +211,12 @@ class TodoRepository(Protocol):
 | 観点 | `ABC` + `@abstractmethod` | `typing.Protocol` |
 | --- | --- | --- |
 | 型付けの方式 | 名前的（継承が必要） | 構造的（メソッドの形が合えば適合） |
-| 違反の検出タイミング | 実行時（インスタンス生成時に `TypeError`） | 静的チェック（Pyrefly などの型チェッカー） |
+| 違反の検出タイミング | 実行時（インスタンス生成時に `TypeError`） | 静的チェック（ty などの型チェッカー） |
 | アダプタ側の依存 | 抽象クラスの import と継承が必須 | 不要（明示的に継承することもできる） |
 | テスト用 fake | 継承が必要 | 形が合えばそのまま使える |
 | 共通実装の提供 | できる（テンプレートメソッドなど） | 基本的に不向き |
 
-CI で Pyrefly を回しているため、`Protocol` でも契約の強制力は `ABC` と同等以上です。`ABC` は「実行時に強制したい」「共通実装を持たせたい」ときの選択肢と位置づけています。
+CI で ty を回しているため、`Protocol` でも契約の強制力は `ABC` と同等以上です。`ABC` は「実行時に強制したい」「共通実装を持たせたい」ときの選択肢と位置づけています。
 
 純粋に構造的な `Protocol` には、アダプタが契約からずれていても、ポートの型として使う箇所（DI の組み立て箇所など）でしか検出されないという弱点があります。そこでこのプロジェクトでは、実装クラスが **Protocol を明示的に import して継承** し、実装したメソッドに `typing.override`（[PEP 698](https://peps.python.org/pep-0698/)）を付ける方式に統一しています：
 
@@ -556,13 +556,13 @@ curl --location --request DELETE 'localhost:8000/todos/550e8400-e29b-41d4-a716-4
 make test
 ```
 
-このコマンドは、Pyreflyによる型チェックとpytestによるユニットテストの両方を実行します。
+このコマンドは、tyによる型チェックとpytestによるユニットテストの両方を実行します。
 
 ### コードの品質について
 
 このプロジェクトでは、コード品質を維持するために以下のツールを使用しています：
 
-* [Pyrefly](https://pyrefly.org/) - 静的型チェック
+* [ty](https://docs.astral.sh/ty/) - 静的型チェック
 * [ruff](https://github.com/astral-sh/ruff) - Linter と Formatter
 * [pytest](https://docs.pytest.org/) - テスト
 
