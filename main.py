@@ -25,9 +25,11 @@ async def lifespan(app: FastAPI):
     Yields:
         None: Control is yielded back to FastAPI after setup completes.
     """
-    create_tables()
-    yield
-    engine.dispose()
+    try:
+        create_tables()
+        yield
+    finally:
+        engine.dispose()
 
 
 app = FastAPI(
