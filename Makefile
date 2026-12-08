@@ -1,11 +1,11 @@
 VENV=.venv
 PYTHON=$(VENV)/bin/python
 PYTEST=$(PYTHON) -m pytest
-PYREFLY=$(VENV)/bin/pyrefly
+TY=$(VENV)/bin/ty
 UVICORN=$(VENV)/bin/uvicorn
 RUFF=$(VENV)/bin/ruff
 PACKAGE=dddpy
-PYREFLY_FLAGS=--summarize-errors
+TY_FLAGS=
 RUFF_FLAGS=
 
 .PHONY: sync venv install lint typecheck test format dev
@@ -22,7 +22,7 @@ lint: install
 	$(RUFF) check . $(RUFF_FLAGS)
 
 typecheck: install
-	$(PYREFLY) check $(PYREFLY_FLAGS)
+	$(TY) check $(TY_FLAGS)
 
 test: typecheck
 	$(PYTEST) -vv 
