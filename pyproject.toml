@@ -12,7 +12,7 @@ requires-python = ">=3.13"
 
 [project.optional-dependencies]
 dev = [
-    "ty>=0.0.111",
+    "ty>=1.0.0",
     "pytest>=9.2.0",
     "ruff>=0.17.3",
 ]
