@@ -2,7 +2,7 @@
 
 from typing import override
 
-from sqlalchemy.exc import NoResultFound
+from sqlalchemy import delete, select
 from sqlalchemy.orm.session import Session
 
 from dddpy.domain.todo.entities import Todo
@@ -32,12 +32,8 @@ class TodoRepositoryImpl(TodoRepository):
         Returns:
             Optional[Todo]: The matching todo when found; otherwise None.
         """
-        try:
-            row = self.session.query(TodoDTO).filter_by(id=todo_id.value).one()
-        except NoResultFound:
-            return None
-
-        return row.to_entity()
+        row = self._find_row(todo_id)
+        return row.to_entity() if row is not None else None
 
     @override
     def find_all(self) -> list[Todo]:
@@ -46,12 +42,8 @@ class TodoRepositoryImpl(TodoRepository):
         Returns:
             List[Todo]: Up to 20 todos sorted by newest first.
         """
-        rows = (
-            self.session.query(TodoDTO)
-            .order_by(TodoDTO.created_at.desc())
-            .limit(20)
-            .all()
-        )
+        statement = select(TodoDTO).order_by(TodoDTO.created_at.desc()).limit(20)
+        rows = self.session.scalars(statement)
         return [todo_dto.to_entity() for todo_dto in rows]
 
     @override
@@ -62,13 +54,9 @@ class TodoRepositoryImpl(TodoRepository):
             todo: Todo entity to create or update.
         """
         todo_dto = TodoDTO.from_entity(todo)
-        try:
-            existing_todo = (
-                self.session.query(TodoDTO).filter_by(id=todo.id.value).one()
-            )
-        except NoResultFound:
+        existing_todo = self._find_row(todo.id)
+        if existing_todo is None:
             self.session.add(todo_dto)
-
         else:
             existing_todo.title = todo_dto.title
             existing_todo.description = todo_dto.description
@@ -83,7 +71,12 @@ class TodoRepositoryImpl(TodoRepository):
         Args:
             todo_id: Identifier of the todo to delete.
         """
-        self.session.query(TodoDTO).filter_by(id=todo_id.value).delete()
+        statement = delete(TodoDTO).where(TodoDTO.id == todo_id.value)
+        self.session.execute(statement)
+
+    def _find_row(self, todo_id: TodoId) -> TodoDTO | None:
+        statement = select(TodoDTO).where(TodoDTO.id == todo_id.value)
+        return self.session.scalars(statement).one_or_none()
 
 
 def new_todo_repository(session: Session) -> TodoRepository:

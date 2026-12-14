@@ -249,6 +249,9 @@ class TodoRepositoryImpl(TodoRepository):
 リポジトリの実装は、次のように行います：
 
 ```python
+from sqlalchemy import select
+
+
 class TodoRepositoryImpl(TodoRepository):
     """SQLite implementation of Todo repository interface."""
 
@@ -259,30 +262,26 @@ class TodoRepositoryImpl(TodoRepository):
     @override
     def find_by_id(self, todo_id: TodoId) -> Todo | None:
         """Find a Todo by its ID."""
-        try:
-            row = self.session.query(TodoDTO).filter_by(id=todo_id.value).one()
-        except NoResultFound:
-            return None
-
-        return row.to_entity()
+        row = self._find_row(todo_id)
+        return row.to_entity() if row is not None else None
 
     @override
     def save(self, todo: Todo) -> None:
-        """Save a new Todo item."""
+        """Insert or update a Todo item."""
         todo_dto = TodoDTO.from_entity(todo)
-        try:
-            existing_todo = (
-                self.session.query(TodoDTO).filter_by(id=todo.id.value).one()
-            )
-        except NoResultFound:
+        existing_todo = self._find_row(todo.id)
+        if existing_todo is None:
             self.session.add(todo_dto)
-
         else:
             existing_todo.title = todo_dto.title
             existing_todo.description = todo_dto.description
             existing_todo.status = todo_dto.status
             existing_todo.updated_at = todo_dto.updated_at
             existing_todo.completed_at = todo_dto.completed_at
+
+    def _find_row(self, todo_id: TodoId) -> TodoDTO | None:
+        statement = select(TodoDTO).where(TodoDTO.id == todo_id.value)
+        return self.session.scalars(statement).one_or_none()
 ```
 
 リポジトリインターフェースとは異なり、インフラ層の実装コードには、特定の技術（この例ではSQLite）に依存する詳細が含まれていても問題ありません。むしろ、抽象的なインターフェース定義にとらわれすぎず、具体的な技術名をディレクトリ名（例: `sqlite`）やクラス名に含めることで、その実装がどの技術に基づいているかを明確にすることが推奨されます。
