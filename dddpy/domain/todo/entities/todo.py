@@ -153,8 +153,8 @@ class Todo:
         """
         if self.is_completed:
             return False
-        now = _to_utc(current_time) if current_time is not None else _now()
-        return now > _to_utc(deadline)
+        now = current_time.astimezone(UTC) if current_time is not None else _now()
+        return now > deadline.astimezone(UTC)
 
     @staticmethod
     def create(title: TodoTitle, description: TodoDescription | None = None) -> 'Todo':
