@@ -37,7 +37,7 @@ class TodoDTO(Base):
         return Todo(
             TodoId(self.id),
             TodoTitle(self.title),
-            TodoDescription(self.description) if self.description else None,
+            TodoDescription(self.description) if self.description is not None else None,
             TodoStatus(self.status),
             datetime.fromtimestamp(self.created_at / 1000, tz=UTC),
             datetime.fromtimestamp(self.updated_at / 1000, tz=UTC),

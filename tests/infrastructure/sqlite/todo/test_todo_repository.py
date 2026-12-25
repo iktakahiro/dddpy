@@ -200,9 +200,12 @@ def test_save_is_visible_to_queries_before_commit(
     assert repository.find_by_id(todo.id) is not None
 
 
-def test_description_none_round_trip(repository: TodoRepositoryImpl, session: Session):
-    """Test that a todo without a description is stored as NULL and restored."""
-    todo = _make_todo(description=None)
+@pytest.mark.parametrize('description', [None, ''])
+def test_optional_description_round_trip(
+    repository: TodoRepositoryImpl, session: Session, description: str | None
+):
+    """Keep an empty description distinct from a missing one."""
+    todo = _make_todo(description=description)
 
     repository.save(todo)
     _commit(session)
@@ -211,9 +214,9 @@ def test_description_none_round_trip(repository: TodoRepositoryImpl, session: Se
     found = repository.find_by_id(todo.id)
 
     assert row is not None
-    assert row.description is None
+    assert row.description == description
     assert found is not None
-    assert found.description is None
+    assert found.description == todo.description
 
 
 def test_completed_todo_round_trip(repository: TodoRepositoryImpl, session: Session):
