@@ -310,15 +310,21 @@ def test_delete_unknown_id_is_a_no_op(repository: TodoRepositoryImpl, session: S
     assert repository.find_by_id(todo.id) is not None
 
 
-def test_delete_pending_todo_hides_it_from_the_session(
+def test_uncommitted_delete_updates_session_until_rollback(
     repository: TodoRepositoryImpl, session: Session
 ):
-    """Test that a todo deleted in the same transaction is no longer found."""
+    """Test that an uncommitted delete also updates the session identity map."""
     todo = _make_todo()
     repository.save(todo)
     _commit(session)
-    assert repository.find_by_id(todo.id) is not None
+    row = session.get(TodoDTO, todo.id.value)
+    assert row is not None
 
     repository.delete(todo.id)
 
     assert repository.find_by_id(todo.id) is None
+    assert session.get(TodoDTO, todo.id.value) is None
+
+    session.rollback()
+
+    assert session.get(TodoDTO, todo.id.value) is row

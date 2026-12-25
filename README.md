@@ -249,6 +249,9 @@ This layer provides concrete implementations of the abstractions defined in the 
 The repository implementation is done as follows:
 
 ```python
+from sqlalchemy import select
+
+
 class TodoRepositoryImpl(TodoRepository):
     """SQLite implementation of Todo repository interface."""
 
@@ -259,30 +262,26 @@ class TodoRepositoryImpl(TodoRepository):
     @override
     def find_by_id(self, todo_id: TodoId) -> Todo | None:
         """Find a Todo by its ID."""
-        try:
-            row = self.session.query(TodoDTO).filter_by(id=todo_id.value).one()
-        except NoResultFound:
-            return None
-
-        return row.to_entity()
+        row = self._find_row(todo_id)
+        return row.to_entity() if row is not None else None
 
     @override
     def save(self, todo: Todo) -> None:
-        """Save a new Todo item."""
+        """Insert or update a Todo item."""
         todo_dto = TodoDTO.from_entity(todo)
-        try:
-            existing_todo = (
-                self.session.query(TodoDTO).filter_by(id=todo.id.value).one()
-            )
-        except NoResultFound:
+        existing_todo = self._find_row(todo.id)
+        if existing_todo is None:
             self.session.add(todo_dto)
-
         else:
             existing_todo.title = todo_dto.title
             existing_todo.description = todo_dto.description
             existing_todo.status = todo_dto.status
             existing_todo.updated_at = todo_dto.updated_at
             existing_todo.completed_at = todo_dto.completed_at
+
+    def _find_row(self, todo_id: TodoId) -> TodoDTO | None:
+        statement = select(TodoDTO).where(TodoDTO.id == todo_id.value)
+        return self.session.scalars(statement).one_or_none()
 ```
 
 Unlike the repository interface, the implementation code in the infrastructure layer can contain details specific to a particular technology (SQLite in this example). It's often beneficial to clearly indicate the underlying technology in directory names (e.g., `sqlite`) or class names, rather than strictly adhering to abstract interface definitions.
