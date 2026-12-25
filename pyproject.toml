@@ -12,7 +12,7 @@ requires-python = ">=3.13"
 
 [project.optional-dependencies]
 dev = [
-    "pyrefly>=1.4.0",
+    "ty>=1.0.0",
     "pytest>=9.2.0",
     "ruff>=0.17.3",
 ]
@@ -73,5 +73,5 @@ line-ending = "auto"
 docstring-code-format = true
 docstring-code-line-length = "dynamic"
 
-[tool.pyrefly]
-project_includes = ["main.py", "dddpy"]
+[tool.ty.src]
+include = ["main.py", "dddpy"]
