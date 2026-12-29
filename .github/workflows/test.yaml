@@ -38,4 +38,4 @@ jobs:
           make lint RUFF_FLAGS=--output-format=github
       - name: Run tests
         run: |
-          make test PYREFLY_FLAGS=--output-format=github
+          make test TY_FLAGS=--output-format=github
