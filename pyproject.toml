@@ -4,8 +4,8 @@ version = "2.0.3"
 description = "An example of Python FastAPI Domain-Driven Design and Onion Architecture."
 authors = [{ name = "iktakahiro", email = "takahiro.ikeuchi@gmail.com" }]
 dependencies = [
-    "sqlalchemy==2.1.6",
-    "fastapi[standard]==0.162.0",
+    "sqlalchemy==2.1.10",
+    "fastapi[standard]==0.168.4",
 ]
 readme = "README.md"
 requires-python = ">=3.13"
@@ -14,7 +14,7 @@ requires-python = ">=3.13"
 dev = [
     "pyrefly>=1.4.0",
     "pytest>=9.2.0",
-    "ruff>=0.17.3",
+    "ruff>=0.17.8",
 ]
 
 [build-system]
