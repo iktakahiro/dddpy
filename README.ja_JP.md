@@ -598,8 +598,8 @@ make test
 
 このコマンドは、tyによる型チェックとpytestによるユニットテストの両方を実行します。
 
-To check types only, run `make typecheck` or `uv run --frozen --extra dev ty check`.
-ty checks `main.py` and `dddpy`, as configured in `[tool.ty.src]` in `pyproject.toml`.
+型チェックのみを実行するには、`make typecheck` または `uv run --frozen --extra dev ty check` を使用します。
+ty は、`pyproject.toml` の `[tool.ty.src]` の設定に従って、`main.py` と `dddpy` をチェックします。
 
 ### コードの品質について
 
