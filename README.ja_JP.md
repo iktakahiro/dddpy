@@ -5,11 +5,14 @@
 
 [English](README.md) | 日本語
 
-* Go実装版: [oniongo](https://github.com/iktakahiro/oniongo)
-* Rust実装版: [dddrs](https://github.com/iktakahiro/dddrs)
+このリポジトリは、Python・FastAPI・SQLAlchemy（SQLite）を用いて、ドメイン駆動設計（DDD）とオニオンアーキテクチャに基づく Web アプリケーションの構成方法を実践的に示した Todo REST API のサンプルです。ドメインモデル、ユースケース、インフラ実装、HTTP エンドポイントをどのように分離・設計するかの具体的なリファレンスを探している Python 開発者を対象としています。
 
-**注意**: このリポジトリは「PythonのWebアプリケーションでDDDアーキテクチャを実装する方法」を説明するためのサンプルです。参考として使用する場合は、本番環境にデプロイする前に認証とセキュリティの実装を追加してください。
+> **注意:** このリポジトリは、Python における DDD とオニオンアーキテクチャの実装例を示すためのサンプルプロジェクトです。実際のサービス開発の参考にする場合は、本番環境へデプロイする前に認証・認可をはじめとするセキュリティ対策を必ず実装してください。
 
+関連実装や参考資料は以下をご覧ください。
+
+* Go 実装版: [oniongo](https://github.com/iktakahiro/oniongo)
+* Rust 実装版: [dddrs](https://github.com/iktakahiro/dddrs)
 * DeepWiki powered by Devin: <https://deepwiki.com/iktakahiro/dddpy>
 * ブログ記事: [Python DDD オニオンアーキテクチャ](https://iktakahiro.dev/python-ddd-onion-architecture)
 
@@ -21,30 +24,162 @@
 * [uv](https://github.com/astral-sh/uv)
 * [Docker](https://www.docker.com/)
 
-## 前提条件
+## 起動方法
+
+### 前提条件
 
 * Python 3.13 以上
-* [uv](https://github.com/astral-sh/uv) - Pythonパッケージインストーラー＆リゾルバー
+* [uv](https://github.com/astral-sh/uv)（0.13.4 以上）— Python パッケージインストーラー＆リゾルバー
+* `make`（以下のコマンド実行に使用します）
 
-## プロジェクトのセットアップ
+### オプション 1: ローカル開発
 
-1. uvを使用して依存関係をインストールします：
+1. このリポジトリをクローンします。
+2. `uv` を使用して依存関係をインストールします。
+
+   ```bash
+   make install
+   ```
+
+3. 開発サーバーを起動します。
+
+   ```bash
+   make dev
+   ```
+
+   起動時に SQLite のデータベースファイル（`db/sqlite.db`）とテーブルが自動的に作成されます。
+
+4. ブラウザで [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) にアクセスし、OpenAPI ドキュメントを確認します。
+
+### オプション 2: Dev Container（VSCode）
+
+1. このリポジトリをクローンし、VSCode で開きます。
+2. [Dev Containers 拡張機能](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)をインストールします。
+3. コマンドパレット（`Cmd+Shift+P` / `Ctrl+Shift+P`）を開き、**Dev Containers: Reopen in Container** を選択します。コンテナ作成時に `make install` が自動実行され、依存関係がインストールされます。
+4. コンテナの準備が完了したら、ターミナルで開発サーバーを起動します。
+
+   ```bash
+   make dev
+   ```
+
+5. ブラウザで [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) にアクセスし、OpenAPI ドキュメントを確認します。
+
+![OpenAPI Doc](./screenshots/openapi_doc.png)
+
+### RESTful API のサンプルリクエスト
+
+Todo を操作するために、以下のエンドポイントを提供しています。
+
+| メソッド | パス | 概要 | 成功ステータス |
+| --- | --- | --- | --- |
+| `POST` | `/todos` | 新しい Todo を作成する | `201 Created` |
+| `GET` | `/todos` | 最新の Todo 一覧を取得する（作成日時の新しい順に最大 20 件） | `200 OK` |
+| `GET` | `/todos/{todo_id}` | 指定した ID の Todo を 1 件取得する | `200 OK` |
+| `PUT` | `/todos/{todo_id}` | 指定した ID の Todo のタイトルと説明を更新する | `200 OK` |
+| `PATCH` | `/todos/{todo_id}/start` | Todo を開始する（`not_started` → `in_progress`） | `200 OK` |
+| `PATCH` | `/todos/{todo_id}/complete` | Todo を完了する（`in_progress` → `completed`） | `200 OK` |
+| `DELETE` | `/todos/{todo_id}` | 指定した ID の Todo を削除する | `204 No Content` |
+
+* 新しい Todo を作成する
 
 ```bash
-make install
+curl --location --request POST 'localhost:8000/todos' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+    "title": "Implement DDD architecture",
+    "description": "Create a sample application using DDD principles"
+}'
 ```
 
-2. Webアプリケーションを実行します：
+* `POST` リクエストのレスポンス
+
+```json
+{
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "title": "Implement DDD architecture",
+    "description": "Create a sample application using DDD principles",
+    "status": "not_started",
+    "created_at": 1614007224642,
+    "updated_at": 1614007224642,
+    "completed_at": null
+}
+```
+
+* Todo 一覧を取得する
 
 ```bash
-make dev
+curl --location --request GET 'localhost:8000/todos'
+```
+
+* `GET` リクエストのレスポンス
+
+```json
+[
+    {
+        "id": "550e8400-e29b-41d4-a716-446655440000",
+        "title": "Implement DDD architecture",
+        "description": "Create a sample application using DDD principles",
+        "status": "not_started",
+        "created_at": 1614007224642,
+        "updated_at": 1614007224642,
+        "completed_at": null
+    }
+]
+```
+
+* ID を指定して Todo を取得する
+
+```bash
+curl --location --request GET 'localhost:8000/todos/550e8400-e29b-41d4-a716-446655440000'
+```
+
+* Todo を開始する
+
+```bash
+curl --location --request PATCH 'localhost:8000/todos/550e8400-e29b-41d4-a716-446655440000/start'
+```
+
+* Todo を完了する
+
+```bash
+curl --location --request PATCH 'localhost:8000/todos/550e8400-e29b-41d4-a716-446655440000/complete'
+```
+
+* Todo を更新する
+
+```bash
+curl --location --request PUT 'localhost:8000/todos/550e8400-e29b-41d4-a716-446655440000' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+    "title": "更新されたタイトル",
+    "description": "更新された説明"
+}'
+```
+
+* Todo を削除する
+
+```bash
+curl --location --request DELETE 'localhost:8000/todos/550e8400-e29b-41d4-a716-446655440000'
 ```
 
 ## ソフトウェアアーキテクチャ
 
-このリポジトリのソフトウェアアーキテクチャは、[オニオン・アーキテクチャ](https://jeffreypalermo.com/2008/07/the-onion-architecture-part-1/)に基づいています。
+このリポジトリのアーキテクチャは、[オニオンアーキテクチャ](https://jeffreypalermo.com/2008/07/the-onion-architecture-part-1/)に基づいています。アプリケーションを同心円状の 4 つの層に分割し、依存関係が常に外側から内側のドメイン層へ向かうように設計しています。
 
-オニオン・アーキテクチャを実践するためのディレクトリ構造に正解はありませんが、このリポジトリでは次のようなディレクトリ構造を採用しています：
+```text
+プレゼンテーション層 (FastAPI) ──▶ ユースケース層 ──▶ ドメイン層
+                                         ▲                ▲
+インフラ層 (SQLite / DI) ────────────────┴────────────────┘
+```
+
+* **ドメイン層**（`dddpy/domain`）は中心に位置し、他の層や外部フレームワークに一切依存しません。エンティティ、値オブジェクト、ドメイン例外、リポジトリインターフェース（ポート）を定義します。
+* **ユースケース層**（`dddpy/usecase`）はドメイン層のみに依存し、リポジトリインターフェースを通じてアプリケーション固有の処理フローを組み立てます。
+* **インフラ層**（`dddpy/infrastructure`）は SQLAlchemy と SQLite によるリポジトリの具象実装を提供し、`dddpy/infrastructure/di/injection.py` で各コンポーネントの依存関係を組み立てます。
+* **プレゼンテーション層**（`dddpy/presentation`）は FastAPI による HTTP API を提供し、ユースケースのインターフェースとドメインの型に依存しながら、具象インスタンスは依存性注入（DI）経由で受け取ります。
+
+### ディレクトリ構成
+
+オニオンアーキテクチャのディレクトリ構成に唯一の正解はありませんが、このリポジトリでは次の構成を採用しています。
 
 ```tree
 ├── main.py
@@ -53,56 +188,64 @@ make dev
 │   │   └── todo
 │   │       ├── entities
 │   │       │   └── todo.py
-│   │       ├── value_objects
-│   │       │   ├── todo_title.py
-│   │       │   ├── todo_description.py
-│   │       │   ├── todo_id.py
-│   │       │   └── todo_status.py
+│   │       ├── exceptions
+│   │       │   ├── todo_already_completed_error.py
+│   │       │   ├── todo_already_started_error.py
+│   │       │   ├── todo_not_found_error.py
+│   │       │   └── todo_not_started_error.py
 │   │       ├── repositories
 │   │       │   └── todo_repository.py
-│   │       └── exceptions
+│   │       └── value_objects
+│   │           ├── todo_description.py
+│   │           ├── todo_id.py
+│   │           ├── todo_status.py
+│   │           └── todo_title.py
 │   ├── infrastructure
 │   │   ├── di
 │   │   │   └── injection.py
 │   │   └── sqlite
 │   │       ├── database.py
 │   │       └── todo
-│   │           ├── todo_repository.py
-│   │           └── todo_dto.py
+│   │           ├── todo_dto.py
+│   │           └── todo_repository.py
 │   ├── presentation
 │   │   └── api
 │   │       └── todo
+│   │           ├── error_messages
+│   │           │   ├── todo_already_completed_error_message.py
+│   │           │   ├── todo_already_started_error_message.py
+│   │           │   ├── todo_not_found_error_message.py
+│   │           │   └── todo_not_started_error_message.py
 │   │           ├── handlers
 │   │           │   └── todo_api_route_handler.py
-│   │           ├── schemas
-│   │           │   └── todo_schema.py
-│   │           └── error_messages
-│   │               └── todo_error_message.py
+│   │           └── schemas
+│   │               ├── todo_create_schema.py
+│   │               ├── todo_schema.py
+│   │               └── todo_update_schema.py
 │   └── usecase
 │       └── todo
-│           ├── create_todo_usecase.py
-│           ├── update_todo_usecase.py
-│           ├── start_todo_usecase.py
-│           ├── find_todos_usecase.py
-│           ├── find_todo_by_id_usecase.py
 │           ├── complete_todo_usecase.py
-│           └── delete_todo_usecase.py
+│           ├── create_todo_usecase.py
+│           ├── delete_todo_usecase.py
+│           ├── find_todo_by_id_usecase.py
+│           ├── find_todos_usecase.py
+│           ├── start_todo_usecase.py
+│           └── update_todo_usecase.py
 └── tests
 ```
 
 ### ドメイン層
 
-ドメイン層には、コアとなるビジネスロジックとルールが含まれています。主に以下の要素で構成されています：
+ドメイン層には、コアとなるビジネスロジックとルールを配置します。主に以下の 4 つの要素で構成されています。
 
 1. エンティティ
 2. 値オブジェクト
 3. リポジトリインターフェース
-
-このプロジェクトでの各コンポーネントの実装は以下の通りです：
+4. ドメイン例外
 
 #### 1. エンティティ
 
-エンティティは一意の識別子を持つドメインモデルです。このプロジェクトでは、`Todo`クラスがエンティティとして実装されています：
+エンティティは、属性の値ではなく一意の識別子によって同一性が決まるドメインモデルです。このプロジェクトでは、`Todo` クラスをエンティティとして実装しています。
 
 ```python
 from dataclasses import dataclass, field
@@ -133,31 +276,17 @@ class Todo:
         return False
 ```
 
-エンティティの主な特徴：
+エンティティの主な特徴は次のとおりです。
 
-* 一意の識別子（`id`）を持つ
-* 状態を変更できる（例: `update_title`, `update_description`, `start`, `complete` メソッド）
-* 自身のライフサイクルルールを保証する（例: `start` や `complete` は不正な状態遷移に対してドメインエラーを送出する）
-* 識別子によって同一性が決定される（`__eq__`メソッドの実装）
-* ファクトリメソッド（例: `create`）を通じて生成されることがある
-
-このプロジェクトでは、インスタンスの同一性を `id` のみによって判断するため、`__eq__` メソッドを以下のように実装しています。
-
-```python
-def __eq__(self, obj: object) -> bool:
-    if isinstance(obj, Todo):
-        return self.id == obj.id
-    return False
-```
-
-この実装のポイント：
-
-* 同一性は識別子（`id`）のみによって判断される
-* `isinstance`チェックによる型安全性が確保されている
+* 一意の識別子（`id`）を持ちます。
+* ドメインメソッド（例: `update_title`、`update_description`、`start`、`complete`）を通じて状態を変更できます。
+* 自身のライフサイクルルールを保証します（例: `start` や `complete` は不正な状態遷移に対してドメイン例外を送出します）。
+* 同一性は識別子のみによって判断されます。`@dataclass(eq=False)` により全フィールド比較を無効化し、`isinstance(obj, Todo)` で型を確認したうえで `self.id == obj.id` を比較する `__eq__` と、`self.id` に基づく `__hash__` を実装しています。
+* 生成用のファクトリメソッド（例: `Todo.create`）を提供します。
 
 #### 2. 値オブジェクト
 
-値オブジェクトは識別子を持たない不変のドメインモデルです。このプロジェクトでは、以下のような値オブジェクトを実装しています：
+値オブジェクトは、識別子を持たない不変のドメインモデルです。このプロジェクトでは、`TodoId`、`TodoTitle`、`TodoDescription`、`TodoStatus` を値オブジェクトとして実装しています（以下は `TodoTitle` の例です）。
 
 ```python
 @dataclass(frozen=True)
@@ -171,16 +300,15 @@ class TodoTitle:
             raise ValueError('Title must be 100 characters or less')
 ```
 
-値オブジェクトの主な特徴：
+値オブジェクトの主な特徴は次のとおりです。
 
-* `@dataclass(frozen=True)`による不変性の保証
-* 値の検証ロジックを含む（`__post_init__`）
-* 識別子を持たない
-* すべての値の内容によって同一性が決定される
+* `@dataclass(frozen=True)` によって不変性を保証します。
+* 生成時に `__post_init__` で値の検証を行います。
+* 識別子を持たず、保持するすべての値の内容によって同一性が決まります。
 
 #### 3. リポジトリインターフェース
 
-リポジトリはエンティティの永続化を担当する抽象化レイヤーです。このプロジェクトでは`TodoRepository`インターフェース（ポート）を `typing.Protocol`（[PEP 544](https://peps.python.org/pep-0544/)）で次のように定義しています：
+リポジトリは、エンティティの永続化をドメイン層側から抽象化するためのインターフェース（ポート）です。このプロジェクトでは、`TodoRepository` を `typing.Protocol`（[PEP 544](https://peps.python.org/pep-0544/)）で定義しています。
 
 ```python
 from typing import Protocol
@@ -200,9 +328,11 @@ class TodoRepository(Protocol):
         """Delete a Todo by ID"""
 ```
 
-リポジトリの主な特徴：
+リポジトリの主な特徴は次のとおりです。
 
-* エンティティの永続化を抽象化する
+* ストレージの詳細からエンティティの永続化を抽象化します。
+* ドメイン層とインフラ層の境界を明確に定義します。
+* 具象実装はインフラ層に配置します。
 
 ##### なぜ `ABC` ではなく `Protocol` なのか
 
@@ -218,7 +348,7 @@ class TodoRepository(Protocol):
 
 CI で Pyrefly を回しているため、`Protocol` でも契約の強制力は `ABC` と同等以上です。`ABC` は「実行時に強制したい」「共通実装を持たせたい」ときの選択肢と位置づけています。
 
-純粋に構造的な `Protocol` には、アダプタが契約からずれていても、ポートの型として使う箇所（DI の組み立て箇所など）でしか検出されないという弱点があります。そこでこのプロジェクトでは、実装クラスが **Protocol を明示的に import して継承** し、実装したメソッドに `typing.override`（[PEP 698](https://peps.python.org/pep-0698/)）を付ける方式に統一しています：
+純粋に構造的な `Protocol` には、アダプタが契約からずれていても、ポートの型として使う箇所（DI の組み立て箇所など）でしか検出されないという弱点があります。そこでこのプロジェクトでは、実装クラスが **Protocol を明示的に import して継承** し、実装したメソッドに `typing.override`（[PEP 698](https://peps.python.org/pep-0698/)）を付ける方式に統一しています。
 
 ```python
 from typing import override
@@ -231,22 +361,94 @@ class TodoRepositoryImpl(TodoRepository):
     def save(self, todo: Todo) -> None: ...
 ```
 
-この方式では、実装クラスの定義箇所でシグネチャの不一致が報告され、Protocol に存在しないメソッドへの `@override` も検出され、未実装のメンバーが残ったクラスはインスタンス化できなくなります。
+この方式により、実装クラスの定義箇所でシグネチャの不一致が報告され、Protocol に存在しないメソッドへの `@override` も検出されるほか、未実装のメンバーが残ったクラスのインスタンス化も防げます。
+
+#### 4. ドメイン例外
+
+ドメイン固有の異常系は、`dddpy/domain/todo/exceptions/` に明示的な例外クラスとして定義しています（`TodoNotFoundError`、`TodoAlreadyStartedError`、`TodoNotStartedError`、`TodoAlreadyCompletedError`）。これらをドメイン層に配置することで、エンティティやユースケースが HTTP ステータスコードやフレームワークに依存せずにビジネスルール違反を表現できます。
+
+### ユースケース層
+
+ユースケース層には、アプリケーション固有のワークフローを配置し、ドメインオブジェクトとリポジトリを協調させます。主に以下の要素で構成されています。
+
+1. ユースケースのインターフェースと実装
+2. ユースケースにおけるエラーハンドリング
+
+このプロジェクトでは「1 つのユースケースに 1 つのパブリックメソッド」という方針を採用し、各ユースケースを単一の `execute` メソッドを持つ独立したクラスとして実装しています。これにより責務が明確になり、保守性やテスト容易性が高まります。
+
+#### 1. ユースケースインターフェースと実装
+
+各ユースケースは以下の構造に従って実装しています。
+
+```python
+class CreateTodoUseCase(Protocol):
+    """CreateTodoUseCase defines a use case interface for creating a new Todo."""
+
+    def execute(
+        self, title: TodoTitle, description: TodoDescription | None = None
+    ) -> Todo:
+        """execute creates a new Todo."""
+
+
+class CreateTodoUseCaseImpl(CreateTodoUseCase):
+    """CreateTodoUseCaseImpl implements the use case for creating a new Todo."""
+
+    def __init__(self, todo_repository: TodoRepository):
+        self.todo_repository = todo_repository
+
+    @override
+    def execute(
+        self, title: TodoTitle, description: TodoDescription | None = None
+    ) -> Todo:
+        """execute creates a new Todo."""
+        todo = Todo.create(title=title, description=description)
+        self.todo_repository.save(todo)
+        return todo
+```
+
+ユースケースの主な特徴は次のとおりです。
+
+* ユースケースごとに 1 つのクラスを用意し、単一責任の原則に従っています。
+* インターフェースを `typing.Protocol` で定義し、実装クラスが明示的に継承しています。
+* `TodoRepository` などの依存関係はコンストラクタ経由で注入します。
+* インスタンス生成用のファクトリ関数（例: `new_create_todo_usecase`）を用意し、インターフェース型として返します。
+
+#### 2. エラーハンドリング
+
+ライフサイクルに関するルール（例: 完了済みの Todo は開始できない）は `Todo` エンティティが保持し、不正な状態遷移に対してドメイン例外を送出します。ユースケースは対象エンティティの存在確認（存在しない場合は `TodoNotFoundError` を送出）とエンティティへの処理委譲・永続化のみを担当し、発生したドメイン例外はそのままプレゼンテーション層へ伝播させます。
+
+```python
+class StartTodoUseCaseImpl(StartTodoUseCase):
+    # ... __init__ ...
+
+    @override
+    def execute(self, todo_id: TodoId) -> Todo:
+        todo = self.todo_repository.find_by_id(todo_id)
+
+        if todo is None:
+            raise TodoNotFoundError
+
+        # Raises TodoAlreadyCompletedError or TodoAlreadyStartedError
+        # if the state transition is invalid.
+        todo.start()
+        self.todo_repository.save(todo)
+        return todo
+```
 
 ### インフラ層
 
-インフラ層はドメイン層で定義されたインターフェースを実装します。主に以下の要素で構成されています：
+インフラ層は、ドメイン層で定義された抽象化の具象実装と、アプリケーション全体の依存関係の組み立てを担います。このリポジトリでは、以下の要素で構成されています。
 
-1. データベース設定
-2. リポジトリの実装
-3. 外部サービスとの統合
-4. 依存性注入（DI）の設定
+1. データベース設定（`dddpy/infrastructure/sqlite/database.py`）
+2. リポジトリの実装（`dddpy/infrastructure/sqlite/todo/todo_repository.py`）
+3. Data Transfer Object（`dddpy/infrastructure/sqlite/todo/todo_dto.py`）
+4. 依存性注入（DI）の設定（`dddpy/infrastructure/di/injection.py`）
 
-この層は、ドメイン層で定義された抽象化の具象実装を提供し、関心の明確な分離を維持しながら、アプリケーションが外部リソースと相互作用できるようにします。
+より大規模なアプリケーションでは、外部サービスとの連携処理もこの層に配置します。
 
 #### 1. リポジトリの実装
 
-リポジトリの実装は、次のように行います：
+SQLite を用いたリポジトリの実装は次のとおりです。
 
 ```python
 from sqlalchemy import select
@@ -284,13 +486,13 @@ class TodoRepositoryImpl(TodoRepository):
         return self.session.scalars(statement).one_or_none()
 ```
 
-リポジトリインターフェースとは異なり、インフラ層の実装コードには、特定の技術（この例ではSQLite）に依存する詳細が含まれていても問題ありません。むしろ、抽象的なインターフェース定義にとらわれすぎず、具体的な技術名をディレクトリ名（例: `sqlite`）やクラス名に含めることで、その実装がどの技術に基づいているかを明確にすることが推奨されます。
+ドメイン層のリポジトリインターフェースとは異なり、インフラ層の実装には特定の技術（この例では SQLite や SQLAlchemy）に依存する詳細を含めることができます。具体的な技術名をディレクトリ名（例: `sqlite`）やクラス名に含めることで、依存している技術がひと目で分かるようにしています。
 
 #### 2. Data Transfer Object (DTO)
 
-オニオンアーキテクチャでは、内側のレイヤー（ドメイン層）は外側のレイヤー（インフラ層、プレゼンテーション層）に依存しません。そのため、レイヤー間でデータをやり取りする際に、特定のレイヤーの詳細（例えば、インフラ層のデータベースモデル）が他のレイヤーに漏れ出ないように、オブジェクトの変換が必要になることがあります。この変換の役割を担うのがData Transfer Object（DTO）です。DTOは、レイヤー間でデータを転送するために使用されるシンプルなオブジェクトです。
+オニオンアーキテクチャでは、内側の層（ドメイン層・ユースケース層）が外側の層（インフラ層・プレゼンテーション層）に依存しないように設計します。データベース固有のモデルが内側の層へ漏れ出すのを防ぐため、このプロジェクトでは Data Transfer Object（DTO）を用いて永続化モデルとドメインエンティティを相互変換しています。
 
-`TodoDTO` クラスの例を以下に示します。これは SQLAlchemy のモデル（`Base` を継承）であり、ドメインエンティティ (`Todo`) との間で相互変換を行うメソッド (`to_entity`, `from_entity`) を持ちます。
+以下の `TodoDTO` は SQLAlchemy の宣言的モデル（`Base` を継承）であり、データベースのレコードと `Todo` エンティティを相互に変換する `to_entity` および `from_entity` メソッドを備えています。
 
 ```python
 class TodoDTO(Base):
@@ -299,11 +501,11 @@ class TodoDTO(Base):
     __tablename__ = 'todo'
     id: Mapped[UUID] = mapped_column(primary_key=True, autoincrement=False)
     title: Mapped[str] = mapped_column(String(100), nullable=False)
-    description: Mapped[str] = mapped_column(String(1000), nullable=True)
+    description: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     status: Mapped[str] = mapped_column(index=True, nullable=False)
     created_at: Mapped[int] = mapped_column(index=True, nullable=False)
     updated_at: Mapped[int] = mapped_column(index=True, nullable=False)
-    completed_at: Mapped[int] = mapped_column(index=True, nullable=True)
+    completed_at: Mapped[int | None] = mapped_column(index=True, nullable=True)
 
     def to_entity(self) -> Todo:
         """Convert DTO to domain entity."""
@@ -312,9 +514,9 @@ class TodoDTO(Base):
             TodoTitle(self.title),
             TodoDescription(self.description) if self.description is not None else None,
             TodoStatus(self.status),
-            datetime.fromtimestamp(self.created_at / 1000, tz=timezone.utc),
-            datetime.fromtimestamp(self.updated_at / 1000, tz=timezone.utc),
-            datetime.fromtimestamp(self.completed_at / 1000, tz=timezone.utc)
+            datetime.fromtimestamp(self.created_at / 1000, tz=UTC),
+            datetime.fromtimestamp(self.updated_at / 1000, tz=UTC),
+            datetime.fromtimestamp(self.completed_at / 1000, tz=UTC)
             if self.completed_at is not None
             else None,
         )
@@ -335,11 +537,11 @@ class TodoDTO(Base):
         )
 ```
 
-データベースから取得した `TodoDTO` オブジェクト（SQLAlchemyに依存）を、ドメイン層の `Todo` エンティティに変換してからユースケース層に返すことで、ユースケース層がインフラストラクチャ層の詳細に依存することを防ぎます。これにより、リポジトリインターフェースで定義された戻り値の型（`Todo` エンティティ）との整合性も保たれます。
+データベースから取得した SQLAlchemy 依存の `TodoDTO` をドメイン層の `Todo` エンティティへ変換してから返すことで、ユースケース層が SQLAlchemy に依存するのを防ぎ、`TodoRepository` で定義された戻り値の型（`Todo`）との整合性も保てます。
 
 #### 3. 依存性注入（Dependency Injection）
 
-このプロジェクトでは、FastAPIの依存性注入システムを使用してレイヤー間の依存関係を管理しています。DI設定は `infrastructure/di/injection.py` モジュールに集約されています：
+このプロジェクトでは、FastAPI の依存性注入システムを使って層間の依存関係を管理しています。依存性プロバイダーはすべて `dddpy/infrastructure/di/injection.py` に集約しています。
 
 ```python
 def get_session() -> Iterator[Session]:
@@ -369,185 +571,22 @@ def get_create_todo_usecase(
     return new_create_todo_usecase(todo_repository)
 ```
 
-このアプローチの主な利点：
+このアプローチの主な利点は次のとおりです。
 
-* **ライフサイクル管理**: 関数スコープを使い、FastAPI がレスポンスを送信する前にトランザクションをコミットまたはロールバックするため、コミットに失敗した書き込みを成功として返さない。
-* **テスタビリティ**: 依存関係をテストで簡単にモック化または置き換えることができる
-* **疎結合**: プレゼンテーション層は実装ではなくユースケースインターフェースにのみ依存する
-* **単一責任**: 各依存性プロバイダーは明確な単一の目的を持つ
-
-### ユースケース層
-
-ユースケース層には、アプリケーション固有のビジネスルールが含まれています。主に以下の要素で構成されています：
-
-1. ユースケースの実装
-2. ユースケースに関係するエラーハンドリング
-
-このプロジェクトでは、「1つのユースケースに1つのパブリックメソッド」というルールを採用し、各ユースケースを単一の`execute`メソッドを持つ独立したクラスとして実装しています。実装例は以下の通りです：
-
-#### 1. ユースケースインターフェースと実装
-
-各ユースケースは以下の構造に従います：
-
-```python
-class CreateTodoUseCase(Protocol):
-    """CreateTodoUseCase defines a use case interface for creating a new Todo."""
-
-    def execute(
-        self, title: TodoTitle, description: TodoDescription | None = None
-    ) -> Todo:
-        """execute creates a new Todo."""
-
-
-class CreateTodoUseCaseImpl(CreateTodoUseCase):
-    """CreateTodoUseCaseImpl implements the use case for creating a new Todo."""
-
-    def __init__(self, todo_repository: TodoRepository):
-        self.todo_repository = todo_repository
-
-    @override
-    def execute(
-        self, title: TodoTitle, description: TodoDescription | None = None
-    ) -> Todo:
-        """execute creates a new Todo."""
-        todo = Todo.create(title=title, description=description)
-        self.todo_repository.save(todo)
-        return todo
-```
-
-ユースケースの主な特徴：
-
-* ユースケースごとに1つのクラスを用意
-* 単一責任の原則に従う設計
-* インターフェースは `typing.Protocol` で定義し、実装クラスが明示的に継承する
-
-#### 2. エラーハンドリング
-
-ライフサイクルに関するルール（例: 完了済みのTodoは開始できない）は `Todo` エンティティが保持し、不正な状態遷移に対してドメイン固有のエラーを送出します。ユースケースはエンティティの存在確認（存在しない場合は `TodoNotFoundError` を送出）とメソッド呼び出し・保存のみを行い、発生したドメインエラーはそのままプレゼンテーション層へ伝播させます：
-
-```python
-class StartTodoUseCaseImpl(StartTodoUseCase):
-    # ... __init__ ...
-
-    @override
-    def execute(self, todo_id: TodoId) -> Todo:
-        todo = self.todo_repository.find_by_id(todo_id)
-
-        if todo is None:
-            raise TodoNotFoundError
-
-        # Raises TodoAlreadyCompletedError or TodoAlreadyStartedError
-        # if the state transition is invalid.
-        todo.start()
-        self.todo_repository.save(todo)
-        return todo
-```
+* **ライフサイクル管理**: `scope='function'` を指定することで、FastAPI がレスポンスを送信する前にトランザクションをコミットまたはロールバックし、コミットに失敗した書き込みが成功として返されるのを防ぎます。
+* **テスタビリティ**: テスト時に FastAPI の `dependency_overrides` などを用いて依存関係を簡単に差し替えられます。
+* **疎結合**: ルートハンドラは具象実装ではなく、ユースケースのインターフェースにのみ依存します。
+* **単一責任**: 各依存性プロバイダーが 1 つのコンポーネントの生成に専念できます。
 
 ### プレゼンテーション層
 
-プレゼンテーション層はHTTPリクエストとレスポンスを処理します。主に以下の要素で構成されています：
+プレゼンテーション層は、HTTP リクエストの受付とレスポンスの返却を担当します。主に以下の要素で構成されています。
 
-1. FastAPIルートハンドラ
-2. リクエスト/レスポンスモデル
-3. 入力検証ロジック
+1. FastAPI ルートハンドラ（`dddpy/presentation/api/todo/handlers/todo_api_route_handler.py`）
+2. リクエスト・レスポンススキーマ（`dddpy/presentation/api/todo/schemas/`）
+3. エラーレスポンス定義（`dddpy/presentation/api/todo/error_messages/`）
 
-ハンドラは`presentation/api`ディレクトリに配置され、アプリケーションのAPI層を形成します。各ドメイン（例：`todo`）は独自のハンドラ、スキーマ、エラーメッセージ定義を持っています。
-
-## 起動方法
-
-### オプション1: ローカル開発
-
-1. Python 3.13以上とuvがインストールされていることを確認
-2. このリポジトリをクローン
-3. `make install`を実行して依存関係をインストール
-4. `make dev`を実行して開発サーバーを起動
-5. APIドキュメントにアクセス：[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
-
-### オプション2: Dev Container（VSCode）
-
-1. VSCodeでこのリポジトリをクローンして開く
-2. [Dev Containers拡張機能](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)をインストール
-3. コマンドパレット（Cmd/Ctrl+Shift+P）を開き「Dev Containers: Reopen in Container」を選択
-4. コンテナのビルドが完了したら、ターミナルで`make dev`を実行
-5. APIドキュメントにアクセス：[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
-
-![OpenAPI Doc](./screenshots/openapi_doc.png)
-
-### RESTful APIのサンプルリクエスト
-
-* 新しいTodoを作成する：
-
-```bash
-curl --location --request POST 'localhost:8000/todos' \
---header 'Content-Type: application/json' \
---data-raw '{
-    "title": "Implement DDD architecture",
-    "description": "Create a sample application using DDD principles"
-}'
-```
-
-* POSTリクエストのレスポンス：
-
-```json
-{
-    "id": "550e8400-e29b-41d4-a716-446655440000",
-    "title": "Implement DDD architecture",
-    "description": "Create a sample application using DDD principles",
-    "status": "not_started",
-    "created_at": 1614007224642,
-    "updated_at": 1614007224642
-}
-```
-
-* Todoを取得する：
-
-```bash
-curl --location --request GET 'localhost:8000/todos'
-```
-
-* GETリクエストのレスポンス：
-
-```json
-[
-    {
-        "id": "550e8400-e29b-41d4-a716-446655440000",
-        "title": "Implement DDD architecture",
-        "description": "Create a sample application using DDD principles",
-        "status": "not_started",
-        "created_at": 1614006055213,
-        "updated_at": 1614006055213
-    }
-]
-```
-
-* Todoを開始する：
-
-```bash
-curl --location --request PATCH 'localhost:8000/todos/550e8400-e29b-41d4-a716-446655440000/start'
-```
-
-* Todoを完了する：
-
-```bash
-curl --location --request PATCH 'localhost:8000/todos/550e8400-e29b-41d4-a716-446655440000/complete'
-```
-
-* Todoを更新する：
-
-```bash
-curl --location --request PUT 'localhost:8000/todos/550e8400-e29b-41d4-a716-446655440000' \
---header 'Content-Type: application/json' \
---data-raw '{
-    "title": "更新されたタイトル",
-    "description": "更新された説明"
-}'
-```
-
-* Todoを削除する：
-
-```bash
-curl --location --request DELETE 'localhost:8000/todos/550e8400-e29b-41d4-a716-446655440000'
-```
+ルートはドメイン単位で `dddpy/presentation/api/` 配下に整理されており、`main.py` から `TodoApiRouteHandler.register_routes(app)` を呼び出して FastAPI アプリケーションへ登録します。リクエストボディの検証には Pydantic スキーマ（`TodoCreateSchema`・`TodoUpdateSchema`）を用い、エンティティやユースケースから送出されたドメイン例外を適切な HTTP レスポンス（`400 Bad Request` や `404 Not Found` など）へ変換したうえで、ドメインエンティティを `TodoSchema` として JSON シリアライズして返却します。
 
 ## 開発
 
@@ -569,16 +608,22 @@ make test
 
 ### コードフォーマット
 
-ruffを使用してコードをフォーマットします：
+ruff を使用してコードをフォーマットします。
 
 ```bash
 make format
 ```
 
+ruff による Lint チェックは次のコマンドで実行できます。
+
+```bash
+make lint
+```
+
 ### Docker開発環境
 
-このプロジェクトには、Dockerベースの開発環境用の`.devcontainer`設定が含まれています。これにより、異なるマシン間で一貫した開発環境を確保できます。セットアップ手順については[起動方法](#起動方法)を参照してください。
+このリポジトリには、Docker ベースの開発環境向けに `.devcontainer` 設定が含まれており、異なるマシン間でも一貫した開発環境を構築できます。セットアップ手順については、[起動方法](#起動方法)を参照してください。
 
 ## ライセンス
 
-このプロジェクトはMITライセンスのもとで公開されています。詳細は[LICENSE](LICENSE)ファイルを参照してください。
+このプロジェクトは MIT ライセンスのもとで公開されています。詳細は [LICENSE](LICENSE) ファイルを参照してください。

@@ -5,13 +5,16 @@
 
 English | [日本語](README.ja_JP.md)
 
+This repository is a sample Todo REST API built with Python, FastAPI, and SQLAlchemy (SQLite) that demonstrates how to structure a web application using Domain-Driven Design (DDD) and Onion Architecture. It is intended for Python developers looking for a concrete, working reference on separating domain models, application use cases, infrastructure adapters, and HTTP endpoints.
+
+> **Note:** This repository is a sample project focused on demonstrating DDD and Onion Architecture in Python. If you use it as a reference for a real-world service, be sure to add authentication, authorization, and other security measures before deploying to production.
+
+Related implementations and resources:
+
 * Go implementation: [oniongo](https://github.com/iktakahiro/oniongo)
 * Rust implementation: [dddrs](https://github.com/iktakahiro/dddrs)
-
-**NOTE**: This repository is an example to demonstrate "how to implement DDD architecture in a Python web application." If you use this as a reference, ensure to implement authentication and security before deploying it to a real-world environment!
-
 * DeepWiki powered by Devin: <https://deepwiki.com/iktakahiro/dddpy>
-* My blog post: <https://iktakahiro.dev/python-ddd-onion-architecture>
+* Blog post: <https://iktakahiro.dev/python-ddd-onion-architecture>
 
 ## Tech Stack
 
@@ -21,28 +24,162 @@ English | [日本語](README.ja_JP.md)
 * [uv](https://github.com/astral-sh/uv)
 * [Docker](https://www.docker.com/)
 
-## Prerequisites
+## How to Use
+
+### Prerequisites
 
 * Python 3.13 or higher
-* [uv](https://github.com/astral-sh/uv) - Python package installer and resolver
+* [uv](https://github.com/astral-sh/uv) (0.13.4 or higher) — Python package installer and resolver
+* `make` (used for the convenience commands below)
 
-## Project Setup
+### Option 1: Local Development
 
-1. Install dependencies using uv:
+1. Clone this repository.
+2. Install dependencies with `uv`:
+
+   ```bash
+   make install
+   ```
+
+3. Start the development server:
+
+   ```bash
+   make dev
+   ```
+
+   On startup, the application automatically creates the SQLite database file (`db/sqlite.db`) and its tables.
+
+4. Open the interactive OpenAPI documentation at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+
+### Option 2: Dev Container (VSCode)
+
+1. Clone and open this repository in VSCode.
+2. Install the [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers).
+3. Open the Command Palette (`Cmd+Shift+P` / `Ctrl+Shift+P`) and select **Dev Containers: Reopen in Container**. Dependencies are installed automatically via `make install` when the container is created.
+4. Once the container is ready, start the development server in the terminal:
+
+   ```bash
+   make dev
+   ```
+
+5. Open the interactive OpenAPI documentation at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+
+![OpenAPI Doc](./screenshots/openapi_doc.png)
+
+### Sample Requests for the RESTful API
+
+The API exposes the following endpoints for managing Todos:
+
+| Method | Path | Description | Success Status |
+| --- | --- | --- | --- |
+| `POST` | `/todos` | Create a new Todo | `201 Created` |
+| `GET` | `/todos` | List the latest Todos (up to 20, newest first) | `200 OK` |
+| `GET` | `/todos/{todo_id}` | Get a single Todo by ID | `200 OK` |
+| `PUT` | `/todos/{todo_id}` | Update a Todo's title and description | `200 OK` |
+| `PATCH` | `/todos/{todo_id}/start` | Start a Todo (`not_started` → `in_progress`) | `200 OK` |
+| `PATCH` | `/todos/{todo_id}/complete` | Complete a Todo (`in_progress` → `completed`) | `200 OK` |
+| `DELETE` | `/todos/{todo_id}` | Delete a Todo by ID | `204 No Content` |
+
+* Create a new Todo:
 
 ```bash
-make install
+curl --location --request POST 'localhost:8000/todos' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+    "title": "Implement DDD architecture",
+    "description": "Create a sample application using DDD principles"
+}'
 ```
 
-2. Run the web app
+* Response of the `POST` request:
+
+```json
+{
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "title": "Implement DDD architecture",
+    "description": "Create a sample application using DDD principles",
+    "status": "not_started",
+    "created_at": 1614007224642,
+    "updated_at": 1614007224642,
+    "completed_at": null
+}
+```
+
+* List Todos:
 
 ```bash
-make dev
+curl --location --request GET 'localhost:8000/todos'
+```
+
+* Response of the `GET` request:
+
+```json
+[
+    {
+        "id": "550e8400-e29b-41d4-a716-446655440000",
+        "title": "Implement DDD architecture",
+        "description": "Create a sample application using DDD principles",
+        "status": "not_started",
+        "created_at": 1614007224642,
+        "updated_at": 1614007224642,
+        "completed_at": null
+    }
+]
+```
+
+* Get a Todo by ID:
+
+```bash
+curl --location --request GET 'localhost:8000/todos/550e8400-e29b-41d4-a716-446655440000'
+```
+
+* Start a Todo:
+
+```bash
+curl --location --request PATCH 'localhost:8000/todos/550e8400-e29b-41d4-a716-446655440000/start'
+```
+
+* Complete a Todo:
+
+```bash
+curl --location --request PATCH 'localhost:8000/todos/550e8400-e29b-41d4-a716-446655440000/complete'
+```
+
+* Update a Todo:
+
+```bash
+curl --location --request PUT 'localhost:8000/todos/550e8400-e29b-41d4-a716-446655440000' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+    "title": "Updated title",
+    "description": "Updated description"
+}'
+```
+
+* Delete a Todo:
+
+```bash
+curl --location --request DELETE 'localhost:8000/todos/550e8400-e29b-41d4-a716-446655440000'
 ```
 
 ## Code Architecture
 
-The directory structure is based on [Onion Architecture](https://jeffreypalermo.com/2008/07/the-onion-architecture-part-1/):
+This repository is structured around [Onion Architecture](https://jeffreypalermo.com/2008/07/the-onion-architecture-part-1/). The application is divided into four concentric layers, with dependencies pointing inward toward the domain:
+
+```text
+Presentation (FastAPI) ──▶ Use Case ──▶ Domain
+                              ▲           ▲
+Infrastructure (SQLite / DI) ─┴───────────┘
+```
+
+* **Domain layer** (`dddpy/domain`) sits at the center and has no dependencies on other layers or external frameworks. It defines entities, value objects, domain exceptions, and repository interfaces (ports).
+* **Use Case layer** (`dddpy/usecase`) depends only on the domain layer. It orchestrates application-specific workflows through repository interfaces.
+* **Infrastructure layer** (`dddpy/infrastructure`) implements domain repository interfaces using SQLAlchemy/SQLite and wires dependencies together in `dddpy/infrastructure/di/injection.py`.
+* **Presentation layer** (`dddpy/presentation`) exposes the HTTP API with FastAPI, depending on use case interfaces and domain types while receiving concrete instances through dependency injection.
+
+### Directory Structure
+
+While there is no single prescribed layout for Onion Architecture, this repository organizes the codebase as follows:
 
 ```tree
 ├── main.py
@@ -51,56 +188,64 @@ The directory structure is based on [Onion Architecture](https://jeffreypalermo.
 │   │   └── todo
 │   │       ├── entities
 │   │       │   └── todo.py
-│   │       ├── value_objects
-│   │       │   ├── todo_title.py
-│   │       │   ├── todo_description.py
-│   │       │   ├── todo_id.py
-│   │       │   └── todo_status.py
+│   │       ├── exceptions
+│   │       │   ├── todo_already_completed_error.py
+│   │       │   ├── todo_already_started_error.py
+│   │       │   ├── todo_not_found_error.py
+│   │       │   └── todo_not_started_error.py
 │   │       ├── repositories
 │   │       │   └── todo_repository.py
-│   │       └── exceptions
+│   │       └── value_objects
+│   │           ├── todo_description.py
+│   │           ├── todo_id.py
+│   │           ├── todo_status.py
+│   │           └── todo_title.py
 │   ├── infrastructure
 │   │   ├── di
 │   │   │   └── injection.py
 │   │   └── sqlite
 │   │       ├── database.py
 │   │       └── todo
-│   │           ├── todo_repository.py
-│   │           └── todo_dto.py
+│   │           ├── todo_dto.py
+│   │           └── todo_repository.py
 │   ├── presentation
 │   │   └── api
 │   │       └── todo
+│   │           ├── error_messages
+│   │           │   ├── todo_already_completed_error_message.py
+│   │           │   ├── todo_already_started_error_message.py
+│   │           │   ├── todo_not_found_error_message.py
+│   │           │   └── todo_not_started_error_message.py
 │   │           ├── handlers
 │   │           │   └── todo_api_route_handler.py
-│   │           ├── schemas
-│   │           │   └── todo_schema.py
-│   │           └── error_messages
-│   │               └── todo_error_message.py
+│   │           └── schemas
+│   │               ├── todo_create_schema.py
+│   │               ├── todo_schema.py
+│   │               └── todo_update_schema.py
 │   └── usecase
 │       └── todo
-│           ├── create_todo_usecase.py
-│           ├── update_todo_usecase.py
-│           ├── start_todo_usecase.py
-│           ├── find_todos_usecase.py
-│           ├── find_todo_by_id_usecase.py
 │           ├── complete_todo_usecase.py
-│           └── delete_todo_usecase.py
+│           ├── create_todo_usecase.py
+│           ├── delete_todo_usecase.py
+│           ├── find_todo_by_id_usecase.py
+│           ├── find_todos_usecase.py
+│           ├── start_todo_usecase.py
+│           └── update_todo_usecase.py
 └── tests
 ```
 
 ### Domain Layer
 
-The domain layer contains the core business logic and rules. It includes:
+The domain layer contains the core business logic and rules. It consists of:
 
 1. Entities
 2. Value Objects
 3. Repository Interfaces
-
-Here's how each component is implemented in this project:
+4. Domain Exceptions
 
 #### 1. Entities
 
-Entities are domain models with unique identifiers. In this project, the `Todo` class is implemented as an entity:
+Entities are domain models defined by a unique identifier rather than by their attribute values. In this project, the `Todo` class is implemented as an entity:
 
 ```python
 from dataclasses import dataclass, field
@@ -133,29 +278,15 @@ class Todo:
 
 Key characteristics of entities:
 
-* Have a unique identifier (`id`)
-* Can change state (e.g., `update_title`, `update_description`, `start`, `complete` methods)
-* Enforce their own lifecycle rules (e.g., `start` and `complete` raise domain errors on invalid state transitions)
-* Identity is determined by the identifier (`__eq__` method implementation)
-* May be created through factory methods (e.g., `create`)
-
-In this project, the `__eq__` method is implemented to determine instance identity solely based on the `id`:
-
-```python
-def __eq__(self, obj: object) -> bool:
-    if isinstance(obj, Todo):
-        return self.id == obj.id  # Note: Accessing via property
-    return False
-```
-
-Key points of this implementation:
-
-* Identity is determined solely by the identifier (`id`)
-* Type safety is ensured with `isinstance` check
+* Have a unique identifier (`id`).
+* Can mutate state through domain methods (e.g., `update_title`, `update_description`, `start`, and `complete`).
+* Enforce their own lifecycle rules (e.g., `start` and `complete` raise domain exceptions on invalid state transitions).
+* Determine identity solely by identifier: `@dataclass(eq=False)` disables field-by-field equality so `__eq__` compares only `self.id == obj.id` after checking `isinstance(obj, Todo)`, paired with `__hash__` based on `self.id`.
+* Provide factory methods for creation (e.g., `Todo.create`).
 
 #### 2. Value Objects
 
-Value objects are immutable domain models without identifiers. This project implements several value objects:
+Value objects are immutable domain models without an identifier. This project implements `TodoId`, `TodoTitle`, `TodoDescription`, and `TodoStatus` as value objects (for example, `TodoTitle`):
 
 ```python
 @dataclass(frozen=True)
@@ -171,14 +302,13 @@ class TodoTitle:
 
 Key characteristics of value objects:
 
-* Immutability guaranteed by `@dataclass(frozen=True)`
-* Include value validation logic (`__post_init__`)
-* No identifier
-* Identity is determined by value content
+* Immutability is enforced via `@dataclass(frozen=True)`.
+* Value validation runs on construction in `__post_init__`.
+* They have no identity field; equality is determined by all contained values.
 
 #### 3. Repository Interfaces
 
-Repositories are abstraction layers responsible for entity persistence. This project defines the `TodoRepository` interface (port) as a `typing.Protocol` ([PEP 544](https://peps.python.org/pep-0544/)):
+Repositories abstract entity persistence behind interfaces owned by the domain layer. This project defines the `TodoRepository` interface (port) using `typing.Protocol` ([PEP 544](https://peps.python.org/pep-0544/)):
 
 ```python
 from typing import Protocol
@@ -200,9 +330,9 @@ class TodoRepository(Protocol):
 
 Key characteristics of repositories:
 
-* Abstract entity persistence
-* Define boundaries between domain and infrastructure layers
-* Concrete implementations provided in the infrastructure layer
+* Abstract entity persistence away from storage details.
+* Define the boundary between the domain layer and the infrastructure layer.
+* Are implemented concretely in the infrastructure layer.
 
 ##### Why `Protocol` instead of `ABC`?
 
@@ -218,7 +348,7 @@ All interfaces (ports) in this project, both repositories and use cases, are def
 
 Since Pyrefly runs in CI, a `Protocol` enforces the contract at least as strictly as an `ABC`. Reach for `ABC` only when you need runtime enforcement or shared implementation.
 
-The one weakness of a purely structural `Protocol` is that a drifting adapter is only reported where it is used as the port type (e.g. in the DI wiring). To keep the relationship explicit, implementations in this project **import the protocol and inherit it explicitly**, and mark implemented methods with `typing.override` ([PEP 698](https://peps.python.org/pep-0698/)):
+One limitation of a purely structural `Protocol` is that a drifting adapter is only reported where it is passed as the port type (for example, in the DI wiring). To make the relationship explicit and catch mismatches at the definition site, implementations in this project **import the protocol and inherit it explicitly**, and mark each implemented method with `typing.override` ([PEP 698](https://peps.python.org/pep-0698/)):
 
 ```python
 from typing import override
@@ -231,22 +361,94 @@ class TodoRepositoryImpl(TodoRepository):
     def save(self, todo: Todo) -> None: ...
 ```
 
-With this style, the type checker reports a signature mismatch at the implementation itself, reports a method marked `@override` that does not exist in the protocol, and refuses instantiation of a class that leaves a protocol member unimplemented.
+With this convention, the type checker reports signature mismatches directly on the implementation class, flags any `@override` method that does not exist on the protocol, and rejects instantiation when a protocol member is left unimplemented.
+
+#### 4. Domain Exceptions
+
+Domain-specific failure conditions are represented as explicit exception classes under `dddpy/domain/todo/exceptions/`: `TodoNotFoundError`, `TodoAlreadyStartedError`, `TodoNotStartedError`, and `TodoAlreadyCompletedError`. Keeping these exceptions in the domain layer lets entities and use cases signal business-rule violations without depending on HTTP status codes or framework errors.
+
+### Use Case Layer
+
+The use case layer holds application-specific workflows and coordinates domain objects with repositories. It consists of:
+
+1. Use case interfaces and implementations
+2. Use case error handling
+
+Each use case is implemented as a dedicated class with a single public `execute` method ("one public method per use case"), keeping responsibilities focused and straightforward to test.
+
+#### 1. Use Case Interface and Implementation
+
+Each use case follows this pattern:
+
+```python
+class CreateTodoUseCase(Protocol):
+    """CreateTodoUseCase defines a use case interface for creating a new Todo."""
+
+    def execute(
+        self, title: TodoTitle, description: TodoDescription | None = None
+    ) -> Todo:
+        """execute creates a new Todo."""
+
+
+class CreateTodoUseCaseImpl(CreateTodoUseCase):
+    """CreateTodoUseCaseImpl implements the use case for creating a new Todo."""
+
+    def __init__(self, todo_repository: TodoRepository):
+        self.todo_repository = todo_repository
+
+    @override
+    def execute(
+        self, title: TodoTitle, description: TodoDescription | None = None
+    ) -> Todo:
+        """execute creates a new Todo."""
+        todo = Todo.create(title=title, description=description)
+        self.todo_repository.save(todo)
+        return todo
+```
+
+Key characteristics of use cases:
+
+* One class per use case, adhering to the single-responsibility principle.
+* Clear interface definition using `typing.Protocol`, explicitly inherited by the implementation class.
+* Dependencies (such as `TodoRepository`) injected through the constructor.
+* Instantiated via a factory function (e.g., `new_create_todo_usecase`) that returns the interface type.
+
+#### 2. Error Handling
+
+Lifecycle rules (such as preventing a completed Todo from being started again) live in the `Todo` entity, which raises domain exceptions when a transition is invalid. The use case checks that the target entity exists (raising `TodoNotFoundError` if not), delegates the state change to the entity, persists the result, and lets domain exceptions propagate to the presentation layer:
+
+```python
+class StartTodoUseCaseImpl(StartTodoUseCase):
+    # ... __init__ ...
+
+    @override
+    def execute(self, todo_id: TodoId) -> Todo:
+        todo = self.todo_repository.find_by_id(todo_id)
+
+        if todo is None:
+            raise TodoNotFoundError
+
+        # Raises TodoAlreadyCompletedError or TodoAlreadyStartedError
+        # if the state transition is invalid.
+        todo.start()
+        self.todo_repository.save(todo)
+        return todo
+```
 
 ### Infrastructure Layer
 
-The infrastructure layer implements the interfaces defined in the domain layer. It includes:
+The infrastructure layer provides concrete implementations for the abstractions defined in the domain layer and wires application components together. In this repository, it includes:
 
-1. Database configurations
-2. Repository implementations
-3. External service integrations
-4. Dependency Injection (DI) setup
+1. Database configuration (`dddpy/infrastructure/sqlite/database.py`)
+2. Repository implementation (`dddpy/infrastructure/sqlite/todo/todo_repository.py`)
+3. Data Transfer Object (`dddpy/infrastructure/sqlite/todo/todo_dto.py`)
+4. Dependency Injection (DI) setup (`dddpy/infrastructure/di/injection.py`)
 
-This layer provides concrete implementations of the abstractions defined in the domain layer, enabling the application to interact with external resources while maintaining clean separation of concerns.
+In larger applications, integrations with external services would also live in this layer.
 
 #### 1. Repository Implementations
 
-The repository implementation is done as follows:
+The SQLite repository is implemented as follows:
 
 ```python
 from sqlalchemy import select
@@ -284,13 +486,13 @@ class TodoRepositoryImpl(TodoRepository):
         return self.session.scalars(statement).one_or_none()
 ```
 
-Unlike the repository interface, the implementation code in the infrastructure layer can contain details specific to a particular technology (SQLite in this example). It's often beneficial to clearly indicate the underlying technology in directory names (e.g., `sqlite`) or class names, rather than strictly adhering to abstract interface definitions.
+Unlike the repository interface in the domain layer, the infrastructure implementation is free to rely on technology-specific details (SQLite and SQLAlchemy here). Naming directories (such as `sqlite`) or classes after the underlying technology helps make those concrete dependencies clear.
 
-#### 2. Data Transfer Object
+#### 2. Data Transfer Object (DTO)
 
-In Onion Architecture, inner layers (like the domain layer) do not depend on outer layers (infrastructure, presentation). Therefore, when exchanging data between layers, object conversion might be necessary to prevent details of one layer (e.g., infrastructure's database model) from leaking into others. Data Transfer Objects (DTOs) fulfill this conversion role. DTOs are simple objects used to transfer data across layers.
+In Onion Architecture, inner layers (such as the domain and use case layers) do not depend on outer layers (infrastructure and presentation). To keep database-specific models from leaking inward across layer boundaries, this project uses a Data Transfer Object (DTO) to translate between the persistence model and the domain entity.
 
-The `TodoDTO` class example below is an SQLAlchemy model (inheriting from `Base`) and includes methods (`to_entity`, `from_entity`) for converting between itself and the domain entity (`Todo`):
+`TodoDTO` is a SQLAlchemy declarative model (inheriting from `Base`) with `to_entity` and `from_entity` methods for converting between database rows and `Todo` entities:
 
 ```python
 class TodoDTO(Base):
@@ -299,11 +501,11 @@ class TodoDTO(Base):
     __tablename__ = 'todo'
     id: Mapped[UUID] = mapped_column(primary_key=True, autoincrement=False)
     title: Mapped[str] = mapped_column(String(100), nullable=False)
-    description: Mapped[str] = mapped_column(String(1000), nullable=True)
+    description: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     status: Mapped[str] = mapped_column(index=True, nullable=False)
     created_at: Mapped[int] = mapped_column(index=True, nullable=False)
     updated_at: Mapped[int] = mapped_column(index=True, nullable=False)
-    completed_at: Mapped[int] = mapped_column(index=True, nullable=True)
+    completed_at: Mapped[int | None] = mapped_column(index=True, nullable=True)
 
     def to_entity(self) -> Todo:
         """Convert DTO to domain entity."""
@@ -312,9 +514,9 @@ class TodoDTO(Base):
             TodoTitle(self.title),
             TodoDescription(self.description) if self.description is not None else None,
             TodoStatus(self.status),
-            datetime.fromtimestamp(self.created_at / 1000, tz=timezone.utc),
-            datetime.fromtimestamp(self.updated_at / 1000, tz=timezone.utc),
-            datetime.fromtimestamp(self.completed_at / 1000, tz=timezone.utc)
+            datetime.fromtimestamp(self.created_at / 1000, tz=UTC),
+            datetime.fromtimestamp(self.updated_at / 1000, tz=UTC),
+            datetime.fromtimestamp(self.completed_at / 1000, tz=UTC)
             if self.completed_at is not None
             else None,
         )
@@ -335,11 +537,11 @@ class TodoDTO(Base):
         )
 ```
 
-By converting `TodoDTO` objects (dependent on SQLAlchemy) retrieved from the database into the domain layer's `Todo` entity before returning them to the use case layer, we prevent the use case layer from depending on infrastructure layer details. This also maintains consistency with the return type (`Todo` entity) defined in the repository interface.
+Converting SQLAlchemy-backed `TodoDTO` instances into `Todo` entities before returning from the repository keeps the use case layer decoupled from SQLAlchemy and matches the `Todo` return type defined on `TodoRepository`.
 
 #### 3. Dependency Injection
 
-This project uses FastAPI's dependency injection system to manage dependencies across layers. The DI configuration is centralized in the `infrastructure/di/injection.py` module:
+This project uses FastAPI's dependency injection system to assemble dependencies across layers. All providers are centralized in `dddpy/infrastructure/di/injection.py`:
 
 ```python
 def get_session() -> Iterator[Session]:
@@ -371,185 +573,20 @@ def get_create_todo_usecase(
 
 Key benefits of this approach:
 
-* **Lifecycle Management**: Function scope commits or rolls back the transaction before FastAPI sends the response, so a failed commit cannot be reported as a successful write.
-* **Testability**: Dependencies can be easily mocked or replaced in tests
-* **Loose Coupling**: Presentation layer depends only on use case interfaces, not implementations
-* **Single Responsibility**: Each dependency provider has one clear purpose
-
-### Usecase Layer
-
-The usecase layer contains the application-specific business rules. It includes:
-
-1. Usecase implementations
-2. Error handling related to use cases
-
-In this project, each use case is implemented as a separate class with a single public `execute` method, following the rule of "one public method per use case". This design ensures clear separation of concerns and makes the code more maintainable. Here's how it's implemented:
-
-#### 1. Use Case Interface and Implementation
-
-Each use case follows this structure:
-
-```python
-class CreateTodoUseCase(Protocol):
-    """CreateTodoUseCase defines a use case interface for creating a new Todo."""
-
-    def execute(
-        self, title: TodoTitle, description: TodoDescription | None = None
-    ) -> Todo:
-        """execute creates a new Todo."""
-
-
-class CreateTodoUseCaseImpl(CreateTodoUseCase):
-    """CreateTodoUseCaseImpl implements the use case for creating a new Todo."""
-
-    def __init__(self, todo_repository: TodoRepository):
-        self.todo_repository = todo_repository
-
-    @override
-    def execute(
-        self, title: TodoTitle, description: TodoDescription | None = None
-    ) -> Todo:
-        """execute creates a new Todo."""
-        todo = Todo.create(title=title, description=description)
-        self.todo_repository.save(todo)
-        return todo
-```
-
-Key characteristics of use cases:
-
-* One class per use case
-* Single responsibility principle
-* Clear interface definition (`typing.Protocol`, explicitly inherited by the implementation)
-* Dependency injection through constructor
-* Factory function for instantiation
-
-#### 2. Error Handling
-
-Lifecycle rules (e.g., a completed Todo cannot be started) live in the `Todo` entity, which raises domain errors when a transition is invalid. The use case checks that the entity exists (raising `TodoNotFoundError` if not), delegates the state change to the entity, saves it, and lets domain errors propagate to the presentation layer:
-
-```python
-class StartTodoUseCaseImpl(StartTodoUseCase):
-    # ... __init__ ...
-
-    @override
-    def execute(self, todo_id: TodoId) -> Todo:
-        todo = self.todo_repository.find_by_id(todo_id)
-
-        if todo is None:
-            raise TodoNotFoundError
-
-        # Raises TodoAlreadyCompletedError or TodoAlreadyStartedError
-        # if the state transition is invalid.
-        todo.start()
-        self.todo_repository.save(todo)
-        return todo
-```
+* **Lifecycle management**: Using `scope='function'` commits or rolls back the SQLAlchemy transaction before FastAPI sends the response, preventing a failed commit from being reported as a successful write.
+* **Testability**: Dependencies can be overridden cleanly in tests (for example, via FastAPI's `dependency_overrides`).
+* **Loose coupling**: Route handlers depend on use case interfaces rather than concrete implementations.
+* **Single responsibility**: Each dependency provider focuses on constructing one component.
 
 ### Presentation Layer
 
-The presentation layer handles HTTP requests and responses. It includes:
+The presentation layer handles HTTP requests and responses. It consists of:
 
-1. FastAPI route handlers
-2. Request/Response models
-3. Input validation
+1. FastAPI route handlers (`dddpy/presentation/api/todo/handlers/todo_api_route_handler.py`)
+2. Request and response schemas (`dddpy/presentation/api/todo/schemas/`)
+3. Error response models (`dddpy/presentation/api/todo/error_messages/`)
 
-The handlers are organized under the `presentation/api` directory, which represents the API layer of the application. Each domain (like `todo`) has its own controller, schema, and error message definitions.
-
-## How to Use
-
-### Option 1: Local Development
-
-1. Ensure Python 3.13+ and uv are installed
-2. Clone this repository
-3. Run `make install` to install dependencies
-4. Run `make dev` to start the development server
-5. Access the API documentation at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
-
-### Option 2: Dev Container (VSCode)
-
-1. Clone and open this repository using VSCode
-2. Install the [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)
-3. Open the command palette (Cmd/Ctrl+Shift+P) and select "Dev Containers: Reopen in Container"
-4. Once the container is built, run `make dev` in the terminal
-5. Access the API documentation at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
-
-![OpenAPI Doc](./screenshots/openapi_doc.png)
-
-### Sample Requests for the RESTful API
-
-* Create a new todo:
-
-```bash
-curl --location --request POST 'localhost:8000/todos' \
---header 'Content-Type: application/json' \
---data-raw '{
-    "title": "Implement DDD architecture",
-    "description": "Create a sample application using DDD principles"
-}'
-```
-
-* Response of the POST request:
-
-```json
-{
-    "id": "550e8400-e29b-41d4-a716-446655440000",
-    "title": "Implement DDD architecture",
-    "description": "Create a sample application using DDD principles",
-    "status": "not_started", # Corrected status
-    "created_at": 1614007224642,
-    "updated_at": 1614007224642
-}
-```
-
-* Get todos:
-
-```bash
-curl --location --request GET 'localhost:8000/todos'
-```
-
-* Response of the GET request:
-
-```json
-[
-    {
-        "id": "550e8400-e29b-41d4-a716-446655440000",
-        "title": "Implement DDD architecture",
-        "description": "Create a sample application using DDD principles",
-        "status": "not_started",
-        "created_at": 1614007224642,
-        "updated_at": 1614007224642
-    }
-]
-```
-
-* Start a todo:
-
-```bash
-curl --location --request PATCH 'localhost:8000/todos/550e8400-e29b-41d4-a716-446655440000/start'
-```
-
-* Complete a todo:
-
-```bash
-curl --location --request PATCH 'localhost:8000/todos/550e8400-e29b-41d4-a716-446655440000/complete'
-```
-
-* Update a todo:
-
-```bash
-curl --location --request PUT 'localhost:8000/todos/550e8400-e29b-41d4-a716-446655440000' \
---header 'Content-Type: application/json' \
---data-raw '{
-    "title": "Updated title",
-    "description": "Updated description"
-}'
-```
-
-* Delete a todo:
-
-```bash
-curl --location --request DELETE 'localhost:8000/todos/550e8400-e29b-41d4-a716-446655440000'
-```
+Routes are organized by domain under `dddpy/presentation/api/` and registered on the FastAPI application in `main.py` via `TodoApiRouteHandler.register_routes(app)`. Request payloads are validated with Pydantic schemas (`TodoCreateSchema` and `TodoUpdateSchema`), domain exceptions raised by entities or use cases are translated into HTTP responses (such as `400 Bad Request` and `404 Not Found`), and domain entities are converted to `TodoSchema` for JSON serialization.
 
 ## Development
 
@@ -571,16 +608,22 @@ This project uses several tools to maintain code quality:
 
 ### Code Formatting
 
-Format your code using ruff:
+Format the code using ruff:
 
 ```bash
 make format
 ```
 
+To run lint checks with ruff:
+
+```bash
+make lint
+```
+
 ### Docker Development
 
-The project includes a `.devcontainer` configuration for Docker-based development. This ensures a consistent development environment across different machines. See [How to Use](#how-to-use) for setup instructions.
+This repository includes a `.devcontainer` configuration for Docker-based development, providing a consistent environment across machines. See [How to Use](#how-to-use) for setup instructions.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
