@@ -55,7 +55,7 @@ Related implementations and resources:
 
 1. Clone and open this repository in VSCode.
 2. Install the [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers).
-3. Open the Command Palette (`Cmd+Shift+P` / `Ctrl+Shift+P`) and select **Dev Containers: Reopen in Container**. Dependencies are installed automatically via `make install` when the container is created.
+3. Open the Command Palette (`Cmd+Shift+P` / `Ctrl+Shift+P`) and select **Dev Containers: Reopen in Container**. The checked-in `.devcontainer/devcontainer.json` places `postCreateCommand` under `customizations`, so dependencies are not installed automatically when the container is created. Run `make install` in the container terminal if you need them before starting the server; `make dev` also installs them before starting it.
 4. Once the container is ready, start the development server in the terminal:
 
    ```bash
@@ -302,8 +302,8 @@ class TodoTitle:
 
 Key characteristics of value objects:
 
-* Immutability is enforced via `@dataclass(frozen=True)`.
-* Value validation runs on construction in `__post_init__`.
+* `TodoId`, `TodoTitle`, and `TodoDescription` are frozen dataclasses (`@dataclass(frozen=True)`), which keeps them immutable. `TodoStatus` is an `Enum` of the allowed states.
+* `TodoTitle` and `TodoDescription` validate their values on construction in `__post_init__`.
 * They have no identity field; equality is determined by all contained values.
 
 #### 3. Repository Interfaces

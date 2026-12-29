@@ -55,7 +55,7 @@
 
 1. このリポジトリをクローンし、VSCode で開きます。
 2. [Dev Containers 拡張機能](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)をインストールします。
-3. コマンドパレット（`Cmd+Shift+P` / `Ctrl+Shift+P`）を開き、**Dev Containers: Reopen in Container** を選択します。コンテナ作成時に `make install` が自動実行され、依存関係がインストールされます。
+3. コマンドパレット（`Cmd+Shift+P` / `Ctrl+Shift+P`）を開き、**Dev Containers: Reopen in Container** を選択します。チェックインされている `.devcontainer/devcontainer.json` では `postCreateCommand` が `customizations` の下に置かれているため、コンテナ作成時に依存関係は自動ではインストールされません。サーバー起動前に依存関係が必要な場合は、コンテナのターミナルで `make install` を実行してください。`make dev` を実行した場合も、起動前に依存関係がインストールされます。
 4. コンテナの準備が完了したら、ターミナルで開発サーバーを起動します。
 
    ```bash
@@ -302,8 +302,8 @@ class TodoTitle:
 
 値オブジェクトの主な特徴は次のとおりです。
 
-* `@dataclass(frozen=True)` によって不変性を保証します。
-* 生成時に `__post_init__` で値の検証を行います。
+* `TodoId`、`TodoTitle`、`TodoDescription` は frozen dataclass（`@dataclass(frozen=True)`）として実装されており、不変性が保たれます。`TodoStatus` は、取りうる状態を表す `Enum` です。
+* `TodoTitle` と `TodoDescription` は、生成時に `__post_init__` で値を検証します。
 * 識別子を持たず、保持するすべての値の内容によって同一性が決まります。
 
 #### 3. リポジトリインターフェース
