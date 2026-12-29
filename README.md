@@ -341,12 +341,12 @@ All interfaces (ports) in this project, both repositories and use cases, are def
 | Aspect | `ABC` + `@abstractmethod` | `typing.Protocol` |
 | --- | --- | --- |
 | Typing model | Nominal (inheritance required) | Structural (matching shape is enough) |
-| When violations are detected | At runtime (`TypeError` on instantiation) | Statically (type checker, e.g. Pyrefly) |
+| When violations are detected | At runtime (`TypeError` on instantiation) | Statically (type checker, e.g. ty) |
 | Adapter dependency | Must import and inherit the ABC | Optional (can inherit explicitly) |
 | Test fakes | Must inherit | Any object with the right shape works |
 | Shared implementation | Possible (e.g. template method) | Not a good fit |
 
-Since Pyrefly runs in CI, a `Protocol` enforces the contract at least as strictly as an `ABC`. Reach for `ABC` only when you need runtime enforcement or shared implementation.
+Since ty runs in CI, a `Protocol` enforces the contract at least as strictly as an `ABC`. Reach for `ABC` only when you need runtime enforcement or shared implementation.
 
 One limitation of a purely structural `Protocol` is that a drifting adapter is only reported where it is passed as the port type (for example, in the DI wiring). To make the relationship explicit and catch mismatches at the definition site, implementations in this project **import the protocol and inherit it explicitly**, and mark each implemented method with `typing.override` ([PEP 698](https://peps.python.org/pep-0698/)):
 
@@ -596,13 +596,16 @@ Routes are organized by domain under `dddpy/presentation/api/` and registered on
 make test
 ```
 
-This command runs both type checking with Pyrefly and unit tests with pytest.
+This command runs both type checking with ty and unit tests with pytest.
+
+To check types only, run `make typecheck` or `uv run --frozen --extra dev ty check`.
+ty checks `main.py` and `dddpy`, as configured in `[tool.ty.src]` in `pyproject.toml`.
 
 ### Code Quality
 
 This project uses several tools to maintain code quality:
 
-* [Pyrefly](https://pyrefly.org/) for static type checking
+* [ty](https://docs.astral.sh/ty/) for static type checking
 * [ruff](https://github.com/astral-sh/ruff) for linting & formatting
 * [pytest](https://docs.pytest.org/) for testing
 
